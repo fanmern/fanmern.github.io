@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>推广计划盈亏 ROI / 费比测算器</title>
+<style>
+  :root{
+    --bg:#f5f6f8; --card:#ffffff; --line:#e5e7eb;
+    --text:#1f2937; --muted:#6b7280; --hint:#9ca3af;
+    --primary:#4472C4; --primary-dark:#2F5597;
+    --input-bg:#f0f4fb; --soft:#fafafa;
+    --red:#e24b4a; --green:#1d9e75; --amber:#854f0b;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--bg); color:var(--text); line-height:1.6;
+    padding:32px 16px;
+  }
+  .wrap{max-width:1060px;margin:0 auto;}
+  h1{font-size:22px;font-weight:600;margin-bottom:6px;}
+  .sub{color:var(--muted);font-size:14px;}
+  .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start;}
+  .col{display:flex;flex-direction:column;gap:20px;min-width:0;}
+  @media(max-width:820px){.grid{grid-template-columns:1fr;}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 20px;min-width:0;}
+  .card h2{font-size:15px;font-weight:600;margin-bottom:8px;color:var(--primary-dark);}
+  .frow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px dashed var(--line);}
+  .frow:last-child{border-bottom:none;}
+  .frow.off{opacity:.45;}
+  .frow > label, .chk{font-size:13px;color:var(--text);font-weight:500;min-width:0;}
+  .desc{display:block;font-size:12px;color:var(--hint);font-weight:400;margin-top:1px;}
+  .derived{display:inline-block;margin-left:4px;font-size:12px;font-weight:500;color:var(--primary-dark);background:var(--input-bg);border-radius:4px;padding:0 6px;}
+  .seg{display:flex;gap:6px;margin-bottom:8px;}
+  .seg button{padding:4px 12px;border-radius:999px;font-size:12px;border:1px solid var(--line);
+              background:#fff;color:var(--muted);cursor:pointer;}
+  .seg button.active{background:var(--primary);border-color:var(--primary);color:#fff;font-weight:500;}
+  .chk{display:flex;align-items:flex-start;gap:7px;cursor:pointer;}
+  .chk input[type=checkbox]{margin-top:3px;accent-color:var(--primary);cursor:pointer;}
+  .inp{display:flex;align-items:center;gap:5px;flex:0 0 auto;}
+  .inp input{width:68px;text-align:right;font-size:13px;font-weight:600;color:var(--primary-dark);
+       background:var(--input-bg);border:1px solid var(--line);border-radius:6px;padding:5px 6px;outline:none;}
+  .inp input:focus{border-color:var(--primary);background:#fff;}
+  .inp input:disabled{background:#f3f4f6;color:#9ca3af;}
+  .inp .u{font-size:12px;color:var(--hint);min-width:30px;}
+  .inp .u.wide{min-width:38px;}
+  .result-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:16px;}
+  .metric{background:var(--input-bg);border-radius:10px;padding:14px 16px;}
+  .metric .label{font-size:13px;color:var(--muted);}
+  .metric .value{font-size:24px;font-weight:600;margin-top:2px;}
+  .metric .value.blue{color:var(--primary-dark);}
+  .metric .value.red{color:var(--red);}
+  .metric .value.green{color:var(--green);}
+  .formula-box{background:var(--soft);border:1px dashed var(--line);border-radius:10px;padding:14px 16px;font-size:13px;color:#374151;}
+  .formula-box .step{display:flex;gap:8px;align-items:flex-start;margin-bottom:9px;}
+  .formula-box .step:last-child{margin-bottom:0;}
+  .formula-box .idx{flex:0 0 20px;height:20px;border-radius:50%;background:var(--primary);color:#fff;
+                    font-size:12px;display:flex;align-items:center;justify-content:center;margin-top:1px;}
+  .formula-box .txt{flex:1;word-break:break-word;}
+  .formula-box .expr{font-family:"SF Mono",Consolas,monospace;background:#fff;border:1px solid var(--line);
+                     border-radius:6px;padding:1px 7px;margin-left:4px;display:inline-block;color:#111827;}
+  .verdict{margin-top:16px;padding:12px 16px;border-radius:10px;font-size:14px;font-weight:500;}
+  .verdict.profit{background:#e8f6ef;color:#0f6e56;}
+  .verdict.break{background:#fef3e2;color:var(--amber);}
+  .verdict.loss{background:#fdecea;color:#a32d2d;}
+  table{border-collapse:collapse;width:100%;font-size:13px;margin-top:4px;}
+  th,td{padding:8px 8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap;}
+  th{color:var(--muted);font-weight:500;background:var(--soft);}
+  th:first-child,td:first-child{text-align:left;}
+  tr.hl td{background:#eef4fd;font-weight:600;color:var(--primary-dark);}
+  .note{margin-top:20px;font-size:12px;color:var(--hint);line-height:1.8;}
+  .note b{color:var(--muted);font-weight:500;}
+  .bar{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:18px;gap:12px;}
+  .btn{font-size:13px;color:#fff;background:var(--primary);border:1px solid var(--primary);
+       border-radius:8px;padding:7px 16px;cursor:pointer;flex:0 0 auto;font-weight:500;
+       transition:background .15s, border-color .15s;}
+  .btn:hover{background:var(--primary-dark);border-color:var(--primary-dark);}
+
+  /* 视觉优化 */
+  body{background:#f3f5f9;-webkit-font-smoothing:antialiased;padding:32px 40px;}
+  .wrap{max-width:1600px;}
+  h1{font-size:24px;}
+  .sub{font-size:14px;}
+  .bar{margin-bottom:22px;}
+  .grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.05fr) minmax(0,1.3fr);gap:20px;}
+  .col{gap:20px;}
+  .card{padding:18px 20px;box-shadow:0 1px 2px rgba(16,24,40,.04);}
+  .results-card{padding:20px 22px;}
+  .card h2{display:flex;align-items:center;gap:8px;margin-bottom:12px;font-size:15px;letter-spacing:.2px;}
+  .card h2::before{content:"";flex:0 0 3px;height:15px;border-radius:2px;background:var(--primary);}
+  .frow{padding:10px 4px;border-radius:6px;transition:background .15s;}
+  .frow > label, .chk{font-size:14px;}
+  .inp input{width:92px;font-size:14px;padding:7px 8px;}
+  .inp .u{min-width:34px;}
+  .inp .u.wide{min-width:42px;}
+  .seg{margin-bottom:10px;}
+  .seg button{padding:5px 14px;font-size:13px;}
+  .frow:hover{background:#fafbfe;}
+  .frow.off:hover{background:transparent;}
+  .inp input{font-variant-numeric:tabular-nums;transition:border-color .15s, box-shadow .15s, background .15s;}
+  .inp input:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(68,114,196,.14);}
+  .seg button{transition:all .15s;}
+  .seg button:hover{border-color:var(--primary);color:var(--primary-dark);}
+  .seg button.active:hover{color:#fff;}
+  .results-card{position:sticky;top:24px;align-self:flex-start;width:100%;max-height:calc(100vh - 48px);overflow-y:auto;}
+  .grid{align-items:stretch;}
+  .result-grid{gap:14px;margin-bottom:18px;}
+  .metric{padding:16px 18px;position:relative;overflow:hidden;}
+  .metric .label{font-size:13px;}
+  .metric .value{font-size:28px;font-variant-numeric:tabular-nums;letter-spacing:-.3px;}
+  .formula-box{padding:16px 18px;font-size:13px;}
+  .verdict{padding:13px 18px;line-height:1.55;}
+  table{font-size:14px;}
+  th,td{padding:10px 12px;}
+  #tier-body tr:hover td{background:#f7faff;}
+  #tier-body tr.hl:hover td{background:#e6effc;}
+  .note{margin-top:24px;font-size:13px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 20px;color:#7b8190;box-shadow:0 1px 2px rgba(16,24,40,.03);}
+  .note b{color:#5b6270;font-weight:500;}
+  .bar h1{letter-spacing:.2px;}
+  @media(max-width:1400px){
+    .grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);}
+    .results-col{grid-column:1/-1;order:-1;}
+    .results-card{position:static;max-height:none;overflow:visible;}
+    .result-grid{grid-template-columns:repeat(4,minmax(0,1fr));}
+  }
+  @media(max-width:1280px){
+    body{padding:24px 24px;}
+  }
+  @media(max-width:820px){
+    body{padding:20px 14px;}
+    .grid{grid-template-columns:1fr;}
+    .results-col{grid-column:auto;}
+    .results-card{position:static;max-height:none;overflow:visible;}
+    .result-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="bar">
+    <div>
+      <h1>推广计划盈亏 ROI / 费比测算器</h1>
+      <p class="sub" style="margin-bottom:0;">填写各项参数并勾选成本项，实时计算折后毛利率、有效毛利率、保本 ROI 与盈亏费比</p>
+    </div>
+    <button class="btn" id="reset" type="button">恢复默认值</button>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>商品与折扣</h2>
+      <div id="mode-switch"></div>
+      <div id="sec1"></div>
+    </div>
+    <div class="card">
+      <h2>平台与费用</h2>
+      <div id="sec2"></div>
+    </div>
+    <div class="card">
+      <h2>售后与物流</h2>
+      <div id="sec3"></div>
+    </div>
+    <div class="col results-col">
+      <div class="card results-card">
+        <h2>计算结果</h2>
+        <div class="result-grid">
+          <div class="metric">
+            <div class="label">折后毛利率</div>
+            <div class="value blue" id="r-gm">—</div>
+          </div>
+          <div class="metric">
+            <div class="label">有效毛利率</div>
+            <div class="value blue" id="r-eff">—</div>
+          </div>
+          <div class="metric">
+            <div class="label">保本 ROI</div>
+            <div class="value red" id="r-roi">—</div>
+          </div>
+          <div class="metric">
+            <div class="label">盈亏费比</div>
+            <div class="value green" id="r-fee">—</div>
+          </div>
+        </div>
+
+        <div class="formula-box" id="formula-box"></div>
+        <div class="verdict break" id="verdict">—</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:20px;">
+    <h2>折扣档位对照</h2>
+    <div style="overflow-x:auto;">
+      <table id="tier-table">
+        <thead>
+          <tr>
+            <th>折扣</th><th>实际售价</th><th>折后毛利率</th><th>有效毛利率</th><th>保本 ROI</th><th>盈亏费比</th>
+          </tr>
+        </thead>
+        <tbody id="tier-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <p class="note">
+    <b>口径说明：</b>保本 ROI = 成交金额（退款前）÷ 广告花费；盈亏费比 = 广告费 ÷ 成交金额，两者互为倒数。<br>
+    <b>成本处理：</b>商品成本（元/件）仅指商品本身成本（采购/生产成本），不含快递、包装、运费险、管理费、佣金等其他费用；商品成本只计入不退款订单（退款单货款与成本相抵）；快递费、包装费、运费险、赠品、仓储、客服按所有订单计提；管理费为可选成本项，可填比率（按成交金额计提）或金额（元/单，计入每单固定成本）二选一，均不勾选则不计管理费；退货运费按退款单计提（退货运费 × 退款率）；官方提点、达人佣金、支付手续费、退货折损、税费均按成交金额计提。<br>
+    <b>公式：</b>实际售价 = 定价 × 折扣 × (1 − 优惠叠加率)；折后毛利率 = 1 − 成本 ÷ 实际售价；有效毛利率 = 折后毛利率 × (1 − 退款率) − 官方提点 − 管理费率 − 达人佣金率 − 支付手续费率 − 退货折损率 − 税费率 − 每单固定成本 ÷ 实际售价 − 退货运费 × 退款率 ÷ 实际售价。有效毛利率 ≤ 0 时无解。
+  </p>
+</div>
+
+<script>
+(function(){
+  function el(id){ return document.getElementById(id); }
+
+  var mode = 'gm'; // 'gm' = 按原始毛利率填写，'cost' = 按商品成本填写
+
+  function setFieldValue(id, val){
+    var inp = el(id);
+    if(inp.value !== String(val)) inp.value = val;
+  }
+
+  function refreshMode(){
+    var gmOn = mode === 'gm';
+    [['gm', gmOn], ['cost', !gmOn]].forEach(function(pair){
+      var id = pair[0], editable = pair[1];
+      var inp = el(id), row = el(id + '-row');
+      if(!inp) return;
+      inp.disabled = !editable;
+      row.classList.toggle('off', !editable);
+    });
+    var btns = document.querySelectorAll('#mode-switch button');
+    Array.prototype.forEach.call(btns, function(b){
+      b.classList.toggle('active', b.getAttribute('data-mode') === mode);
+    });
+  }
+
+  var FIELDS = [
+    // 商品与折扣
+    {id:'gm', sec:1, label:'原始毛利率', desc:'与成本二选一，填此自动算成本', unit:'%', us:'%', def:70, step:1, presets:[50,60,65,70,75,80]},
+    {id:'cost', sec:1, label:'商品成本（元/件）', desc:'与毛利率二选一，仅商品本身成本', unit:'元', us:'元', def:30, step:1, presets:[10,20,25,30,40,50,60,80]},
+    {id:'price', sec:1, label:'定价（客单价）', desc:'原价', unit:'元', us:'元', def:100, step:1, presets:[69,99,100,129,199]},
+    {id:'discount', sec:1, label:'折扣力度', desc:'100 = 10 折，85 = 8.5 折', unit:'%', us:'%', def:100, step:1, presets:[100,95,90,85,80,70,60,50]},
+    {id:'stack', sec:1, label:'优惠叠加率', desc:'券/满减/补贴，在折扣上再减', unit:'%', us:'%', def:0, step:1, presets:[0,5,10,15,20]},
+
+    // 平台与费用
+    {id:'refund', sec:2, label:'退款率', desc:'退款单不计有效毛利', unit:'%', us:'%', def:50, step:1, presets:[0,20,30,40,50,60,70]},
+    {id:'fee', sec:2, label:'官方提点', desc:'按成交金额计提', unit:'%', us:'%', def:5, step:1, presets:[2,5,8,10]},
+    {id:'manage', sec:2, toggle:true, on:true, label:'管理费率', desc:'可选；与金额二选一，按成交金额', unit:'%', us:'%', def:2, step:1, presets:[1,2,3,5]},
+    {id:'manageAmt', sec:2, toggle:true, on:false, label:'管理费金额', desc:'可选；与比率二选一，按每单分摊', unit:'元/单', us:'元', def:2, step:0.5, wide:true},
+    {id:'commission', sec:2, toggle:true, on:false, label:'达人佣金率', desc:'按成交金额计提', unit:'%', us:'%', def:10, step:1, presets:[5,10,15,20,25]},
+    {id:'pay', sec:2, toggle:true, on:true, label:'支付手续费率', desc:'支付通道/分期手续费', unit:'%', us:'%', def:0.6, step:0.1, presets:[0.6,0.8,1]},
+    {id:'tax', sec:2, toggle:true, on:false, label:'税费率', desc:'按成交金额计提', unit:'%', us:'%', def:6, step:1, presets:[3,6,9,13]},
+
+    // 售后与物流
+    {id:'loss', sec:3, toggle:true, on:false, label:'退货折损率', desc:'退货货损/折价，按成交额', unit:'%', us:'%', def:5, step:1, presets:[0,2,5,8,10]},
+    {id:'shipping', sec:3, toggle:true, on:true, label:'快递费', desc:'每单发生（含退款单）', unit:'元/单', us:'元', def:2.5, step:0.5, presets:[2,2.5,3,4,5,6], wide:true},
+    {id:'pack', sec:3, toggle:true, on:true, label:'包装费', desc:'每单发生（含退款单）', unit:'元/单', us:'元', def:0.5, step:0.5, presets:[0.5,1,1.5,2], wide:true},
+    {id:'insurance', sec:3, toggle:true, on:true, label:'运费险', desc:'每单发生（含退款单）', unit:'元/单', us:'元', def:0.5, step:0.5, presets:[0,0.5,1,1.5,2], wide:true},
+    {id:'gift', sec:3, toggle:true, on:false, label:'赠品成本', desc:'每单发生（含退款单）', unit:'元/单', us:'元', def:2, step:0.5, presets:[1,2,3,5], wide:true},
+    {id:'warehouse', sec:3, toggle:true, on:false, label:'仓储分摊', desc:'每单分摊，仓储/耗材', unit:'元/单', us:'元', def:1, step:0.5, presets:[0.5,1,2,3], wide:true},
+    {id:'service', sec:3, toggle:true, on:false, label:'客服售后', desc:'每单分摊，客服人力', unit:'元/单', us:'元', def:1, step:0.5, presets:[0.5,1,2], wide:true},
+    {id:'returnShip', sec:3, toggle:true, on:false, label:'退货运费', desc:'仅退款单发生，按退款单计', unit:'元/单', us:'元', def:5, step:0.5, presets:[3,5,8,10], wide:true}
+  ];
+
+  function pct(v){ return (v * 100).toFixed(0) + '%'; }
+  function pct1(v){ return (v * 100).toFixed(1) + '%'; }
+  function two(v){ return v.toFixed(2); }
+  function money(v){ return '¥' + (Math.abs(v - Math.round(v)) < 1e-9 ? v.toFixed(0) : v.toFixed(1)); }
+  function discLabel(d){
+    var z = d * 10;
+    return (Math.abs(z - Math.round(z)) < 1e-9 ? z.toFixed(0) : z.toFixed(1)) + '折';
+  }
+
+  function buildRow(f){
+    var left;
+    if(f.toggle){
+      left = '<label class="chk"><input type="checkbox" id="' + f.id + '-on"' + (f.on ? ' checked' : '') + '><span>' + f.label + '<span class="desc">' + f.desc + '</span></span></label>';
+    } else {
+      left = '<label for="' + f.id + '">' + f.label + '<span class="desc">' + f.desc + '</span></label>';
+    }
+
+    return '<div class="frow' + (f.toggle && !f.on ? ' off' : '') + '" id="' + f.id + '-row">' +
+           left +
+           '<div class="inp">' +
+           '<input type="number" id="' + f.id + '" value="' + f.def + '" step="' + f.step + '">' +
+           '<span class="u' + (f.wide ? ' wide' : '') + '">' + f.unit + '</span>' +
+           '</div></div>';
+  }
+
+  function render(){
+    var html = {1:'', 2:'', 3:''};
+    FIELDS.forEach(function(f){ html[f.sec] += buildRow(f); });
+    el('sec1').innerHTML = html[1];
+    el('sec2').innerHTML = html[2];
+    el('sec3').innerHTML = html[3];
+
+    el('mode-switch').innerHTML = '<div class="seg">' +
+      '<button type="button" data-mode="gm">按原始毛利率</button>' +
+      '<button type="button" data-mode="cost">按商品成本</button>' +
+      '</div>';
+    Array.prototype.forEach.call(document.querySelectorAll('#mode-switch button'), function(b){
+      b.addEventListener('click', function(){
+        var m = b.getAttribute('data-mode');
+        if(m === mode) return;
+        mode = m;
+        refreshMode();
+        calc();
+      });
+    });
+
+    FIELDS.forEach(function(f){
+      var inp = el(f.id);
+      var cb = f.toggle ? el(f.id + '-on') : null;
+
+      function applyDisabled(){
+        if(!cb) return;
+        var off = !cb.checked;
+        inp.disabled = off;
+        el(f.id + '-row').classList.toggle('off', off);
+      }
+
+      inp.addEventListener('input', function(){
+        calc();
+      });
+      if(cb){
+        cb.addEventListener('change', function(){
+          if(f.id === 'manage' || f.id === 'manageAmt'){
+            var otherId = (f.id === 'manage') ? 'manageAmt' : 'manage';
+            var otherCb = el(otherId + '-on');
+            if(cb.checked){
+              otherCb.checked = false;
+              el(otherId).disabled = true;
+              el(otherId + '-row').classList.add('off');
+            }
+          }
+          applyDisabled();
+          calc();
+        });
+      }
+      applyDisabled();
+    });
+  }
+
+  function isOn(f){
+    if(!f.toggle) return true;
+    var cb = el(f.id + '-on');
+    return cb ? cb.checked : !!f.on;
+  }
+
+  function readVal(id){
+    var f = FIELDS.filter(function(x){ return x.id === id; })[0];
+    if(f && f.toggle && !isOn(f)) return 0;
+    var v = parseFloat(el(id).value);
+    return isNaN(v) ? 0 : v;
+  }
+
+  function params(){
+    var X = readVal('price');
+    var cost, g;
+    if(mode === 'gm'){
+      var gv = parseFloat(el('gm').value);
+      if(isNaN(gv)) gv = 0;
+      g = gv / 100;
+      cost = X > 0 ? X * (1 - g) : 0;
+    } else {
+      cost = parseFloat(el('cost').value);
+      if(isNaN(cost)) cost = 0;
+      g = X > 0 ? 1 - cost / X : 0;
+    }
+    return {
+      cost: cost,
+      g: g,
+      X: X,
+      d: readVal('discount') / 100,
+      u: readVal('stack') / 100,
+      r: readVal('refund') / 100,
+      f: readVal('fee') / 100,
+      m: readVal('manage') / 100,
+      mAmt: readVal('manageAmt'),
+      k: readVal('commission') / 100,
+      pay: readVal('pay') / 100,
+      l: readVal('loss') / 100,
+      tax: readVal('tax') / 100,
+      ship: readVal('shipping'),
+      pack: readVal('pack'),
+      ins: readVal('insurance'),
+      gift: readVal('gift'),
+      wh: readVal('warehouse'),
+      svc: readVal('service'),
+      rt: readVal('returnShip')
+    };
+  }
+
+  function compute(p){
+    var mult = p.d * (1 - p.u);
+    var costRatio = 1 - p.g;
+    if(mult <= 0 || p.X <= 0){
+      return {invalid:true};
+    }
+    var price = p.X * mult;
+    var dGm = 1 - costRatio / mult;
+    var fixedC = p.ship + p.pack + p.ins + p.gift + p.wh + p.svc + p.mAmt;
+    var fixedRatio = price > 0 ? fixedC / price : 0;
+    var returnRatio = price > 0 ? (p.rt * p.r) / price : 0;
+    var effGm = dGm * (1 - p.r) - p.f - p.m - p.k - p.pay - p.l - p.tax - fixedRatio - returnRatio;
+    var valid = effGm > 1e-6;
+    return {
+      invalid:false,
+      costRatio: costRatio,
+      mult: mult,
+      price: price,
+      dGm: dGm,
+      fixedC: fixedC,
+      fixedRatio: fixedRatio,
+      returnRatio: returnRatio,
+      effGm: effGm,
+      valid: valid,
+      roi: valid ? 1 / effGm : null,
+      feeRatio: valid ? effGm : null
+    };
+  }
+
+  var out = {
+    gm: el('r-gm'),
+    eff: el('r-eff'),
+    roi: el('r-roi'),
+    fee: el('r-fee'),
+    box: el('formula-box'),
+    verdict: el('verdict'),
+    tier: el('tier-body')
+  };
+
+  function calc(){
+    var priceVal = parseFloat(el('price').value);
+    if(isNaN(priceVal)) priceVal = 0;
+
+    if(mode === 'gm'){
+      var gv = parseFloat(el('gm').value);
+      if(isNaN(gv)) gv = 0;
+      var costDerived = priceVal > 0 ? priceVal * (1 - gv / 100) : 0;
+      costDerived = Math.round(costDerived * 100) / 100;
+      setFieldValue('cost', costDerived);
+    } else {
+      var cv = parseFloat(el('cost').value);
+      if(isNaN(cv)) cv = 0;
+      var gmDerived = priceVal > 0 ? (1 - cv / priceVal) * 100 : 0;
+      gmDerived = Math.round(gmDerived * 10) / 10;
+      setFieldValue('gm', gmDerived);
+    }
+
+    var p = params();
+    var x = compute(p);
+
+    if(x.invalid){
+      out.gm.textContent = '—';
+      out.eff.textContent = '—';
+      out.roi.textContent = '—';
+      out.fee.textContent = '—';
+      out.box.innerHTML = '<div class="step"><span class="idx">!</span><span class="txt">折扣 × (1 − 优惠叠加率) 后售价 ≤ 0，无法计算，请检查定价、折扣或优惠叠加率。</span></div>';
+      out.verdict.className = 'verdict loss';
+      out.verdict.textContent = '请检查折扣力度、优惠叠加率与定价。';
+      out.tier.innerHTML = '';
+      return;
+    }
+
+    out.gm.textContent = pct1(x.dGm);
+    out.eff.textContent = x.valid ? pct1(x.effGm) : '≤0';
+    out.roi.textContent = x.valid ? two(x.roi) : '无解';
+    out.fee.textContent = x.valid ? pct1(x.feeRatio) : '无解';
+
+    // 固定成本明细名
+    var fixedNames = [];
+    if(isOnByName('shipping')) fixedNames.push('快递 ' + p.ship);
+    if(isOnByName('pack')) fixedNames.push('包装 ' + p.pack);
+    if(isOnByName('insurance')) fixedNames.push('运费险 ' + p.ins);
+    if(isOnByName('gift')) fixedNames.push('赠品 ' + p.gift);
+    if(isOnByName('warehouse')) fixedNames.push('仓储 ' + p.wh);
+    if(isOnByName('service')) fixedNames.push('客服 ' + p.svc);
+    if(isOnByName('manageAmt')) fixedNames.push('管理费 ' + p.mAmt);
+
+    var gS = pct(p.g), rS = pct(p.r), fS = pct(p.f), mS = pct(p.m), kS = pct(p.k);
+    var payS = pct1(p.pay), lS = pct(p.l), taxS = pct(p.tax), uS = pct(p.u);
+    var dS = discLabel(p.d);
+    var costS = pct1(x.costRatio), dGmS = pct1(x.dGm), priceS = money(x.price), fixedS = pct1(x.fixedRatio);
+    var retS = pct1(x.returnRatio);
+
+    var steps = [];
+    steps.push('成本占比 = 商品成本 ÷ 定价 = <span class="expr">' + money(p.cost) + ' ÷ ' + money(p.X) + ' = ' + costS + '</span>');
+    steps.push('实际售价 = 定价 × 折扣 × (1 − 优惠叠加率) = <span class="expr">' + money(p.X) + ' × ' + dS + ' × (1 − ' + uS + ') = ' + priceS + '</span>');
+    steps.push('折后毛利率 = 1 − 成本占比 ÷ 折扣 ÷ (1 − 优惠叠加率) = <span class="expr">1 − ' + costS + ' ÷ ' + dS + ' ÷ (1 − ' + uS + ') = ' + dGmS + '</span>');
+    steps.push('每单固定成本占比 = (' + (fixedNames.length ? fixedNames.join(' + ') : '0') + ') ÷ 实际售价 = <span class="expr">' + x.fixedC + ' ÷ ' + priceS + ' = ' + fixedS + '</span>');
+
+    if(p.rt > 0 && p.r > 0){
+      steps.push('退货运费占比 = 退货运费 × 退款率 ÷ 实际售价 = <span class="expr">' + p.rt + ' × ' + rS + ' ÷ ' + priceS + ' = ' + retS + '</span>');
+    }
+
+    var effExpr = dGmS + ' × (1 − ' + rS + ') − ' + fS + ' − ' + mS + ' − ' + kS + ' − ' + payS + ' − ' + lS + ' − ' + taxS + ' − ' + fixedS + (p.rt > 0 && p.r > 0 ? ' − ' + retS : '');
+    steps.push('有效毛利率 = 折后毛利率 × (1 − 退款率) − 官方提点 − 管理费 − 达人佣金 − 支付手续费 − 退货折损 − 税费 − 每单固定成本占比 − 退货运费占比 = <span class="expr">' + effExpr + ' = ' + (x.valid ? pct1(x.effGm) : '≤ 0') + '</span>');
+    steps.push('保本 ROI = 1 ÷ 有效毛利率 = <span class="expr">' + (x.valid ? '1 ÷ ' + pct1(x.effGm) + ' = ' + two(x.roi) : '无解') + '</span>');
+    steps.push('盈亏费比 = 1 ÷ 保本 ROI = <span class="expr">' + (x.valid ? '1 ÷ ' + two(x.roi) + ' = ' + pct1(x.feeRatio) : '无解') + '</span>');
+
+    out.box.innerHTML = steps.map(function(s, i){
+      return '<div class="step"><span class="idx">' + (i + 1) + '</span><span class="txt">' + s + '</span></div>';
+    }).join('');
+
+    if(x.valid){
+      out.verdict.className = 'verdict break';
+      out.verdict.textContent = '保本线：每花 1 元广告费需带来 ' + two(x.roi) + ' 元成交金额；广告费占成交额上限 ' + pct1(x.feeRatio) + '。';
+    } else {
+      out.verdict.className = 'verdict loss';
+      out.verdict.textContent = '有效毛利率 ≤ 0，怎么投放都会亏损，请降低折扣深度、退款率、扣点或压缩物流成本。';
+    }
+
+    var tiers = [0.5, 0.6, 0.7, 0.8, 0.9];
+    var html = '';
+    tiers.forEach(function(d){
+      var q = {};
+      for(var key in p) q[key] = p[key];
+      q.d = d;
+      var y = compute(q);
+      var hl = Math.abs(d - p.d) < 1e-6 ? ' class="hl"' : '';
+      html += '<tr' + hl + '>' +
+              '<td>' + discLabel(d) + '</td>' +
+              '<td>' + (y.invalid ? '—' : money(y.price)) + '</td>' +
+              '<td>' + (y.invalid ? '—' : pct1(y.dGm)) + '</td>' +
+              '<td>' + (y.invalid ? '—' : (y.valid ? pct1(y.effGm) : '≤0')) + '</td>' +
+              '<td>' + (y.invalid ? '—' : (y.valid ? two(y.roi) : '无解')) + '</td>' +
+              '<td>' + (y.invalid ? '—' : (y.valid ? pct1(y.feeRatio) : '无解')) + '</td>' +
+              '</tr>';
+    });
+    out.tier.innerHTML = html;
+  }
+
+  function isOnByName(id){
+    var f = FIELDS.filter(function(x){ return x.id === id; })[0];
+    return f ? isOn(f) : false;
+  }
+
+  el('reset').addEventListener('click', function(){
+    FIELDS.forEach(function(f){
+      el(f.id).value = f.def;
+      if(f.toggle) el(f.id + '-on').checked = !!f.on;
+      var off = f.toggle && !f.on;
+      el(f.id).disabled = off;
+      el(f.id + '-row').classList.toggle('off', off);
+    });
+    mode = 'gm';
+    refreshMode();
+    calc();
+  });
+
+  render();
+  refreshMode();
+  calc();
+})();
+</script>
+</body>
+</html>

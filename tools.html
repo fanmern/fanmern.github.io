@@ -503,6 +503,26 @@
             border-color: #c4b5fd;
         }
 
+        /* 卡片18 特殊颜色 - 推广盈亏测算器 */
+        .card-roi .icon-wrapper {
+            background: linear-gradient(135deg, #f59e0b, #ea580c);
+            box-shadow: 0 8px 16px -6px rgba(234, 88, 12, 0.35);
+        }
+
+        .card-roi .badge {
+            background: #fff7ed;
+            border-color: #fed7aa;
+            color: #9a3412;
+        }
+
+        .card-roi .enter-hint {
+            color: #ea580c;
+        }
+
+        .card-roi:hover {
+            border-color: #fdba74;
+        }
+
         /* 响应式 */
         @media (max-width: 1100px) {
             .card-grid {
@@ -792,6 +812,20 @@
                     <span class="badge"><i>🧱</i>图墙</span>
                     <span class="badge"><i>🔢</i>列数调节</span>
                     <span class="badge"><i>🔗</i>跳转</span>
+                </div>
+                <div class="enter-hint">点击进入 →</div>
+            </a>
+            <!-- 工具18：推广计划盈亏测算器（新增） -->
+            <a href="tools/promotion_roi_calculator.html" class="nav-card card-roi" target="_blank"
+                title="推广计划盈亏 ROI / 费比测算器，按折扣、退款率与费用项实时测算保本 ROI">
+                <div class="icon-wrapper">⚖️</div>
+                <h2 class="card-title">推广盈亏测算器</h2>
+                <p class="card-desc">勾选成本项实时算折后毛利率、有效毛利率、保本 ROI 与盈亏费比。</p>
+                <div class="badge-group">
+                    <span class="badge"><i>⚖️</i>保本ROI</span>
+                    <span class="badge"><i>🏷️</i>折扣档位</span>
+                    <span class="badge"><i>🧮</i>成本项</span>
+                    <span class="badge"><i>📊</i>费比</span>
                 </div>
                 <div class="enter-hint">点击进入 →</div>
             </a>
